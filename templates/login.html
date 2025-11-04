@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <title>{{title}}</title>
+</head>
+<body id="login-body">
+    <a href="{{url_for('home')}}"><button id="home-btn"><- Home</button></a>
+    <div class="header">
+        <h1> Hospital Management System</h1>
+    </div><br>
+    <div class="login">
+        <h2>Login</h2>
+        <form method="POST" action="{{url_for('login')}}">
+            <label for="email">Email:</label>
+            <input type="text" id="email" name="email" required>
+            <label for="password">Password:</label>
+            <input type="password" id="password" name="password" required>
+            <button type="submit">Login</button>
+        </form>
+            {% if error %}
+                <p class="message" style="color: red;font:bold;">*{{error}},{{ message }}</p>
+            {% endif %}
+    </div>
+    
+</body>
+</html>

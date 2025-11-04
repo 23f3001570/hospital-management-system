@@ -14,12 +14,20 @@ class User(db.Model):
     yoe = db.Column(db.Integer)  # years of experience for doctors
     age = db.Column(db.Integer)  # age for patients
     gender = db.Column(db.String(10))  # gender for patients
+    # doctor_description = db.Column(db.Text)  # description for doctors
 
     doctor_appointments = db.relationship('Appointment', backref='doctor', lazy=True, foreign_keys='Appointment.doctor_id')
     patient_appointments = db.relationship('Appointment', backref='patient', lazy=True, foreign_keys='Appointment.patient_id')
 
     def __repr__(self):
         return f"User('{self.name}', '{self.email}', '{self.role}')"
+
+class DoctorProfile(db.Model):
+    __tablename__="doctor_profile"
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)  #for connecting dbs
+    description = db.Column(db.Text)
+    degrees = db.Column(db.String(100))# degrees like ms,md,etc
 
 class Appointment(db.Model):
     __tablename__ = 'appointment'

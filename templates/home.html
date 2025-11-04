@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <!-- <link rel="stylesheet" href="../static/style.css"> -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body id="home-body">
+    <div class="contents">
+        <h1>Welcome to the Hospital Management System</h1>
+        <p>Your one-stop solution for managing hospital operations efficiently.</p>
+    </div>
+    <h2 id="info-txt">Login or Register to Continue</h2>
+    <div class="log-reg-text">
+        <p>Please login if you already have an account</p>
+        <p>Register to create a new account.<br><span>(*only for patients)</span>.</p>
+    </div>
+    <div class="log-reg">
+        <a href="{{ url_for('login') }}"><button class="btn">Login</button></a>
+        <a href="{{ url_for('register') }}"><button class="btn">Register</button></a>
+    </div>
+</body>
+</html>

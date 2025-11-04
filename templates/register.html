@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{url_for('static', filename='style.css') }}">
+    <title>{{ title }}</title>
+</head>
+<body id="login-body">
+    <a href="{{url_for('home')}}"><button id="home-btn"><- Home</button></a>
+    <div class="header reg-header">
+        <h1> Hospital Management System</h1>
+    </div><br>
+    <div class="login register">
+        <h2>Register</h2>
+        <form method="POST" action="{{url_for('register')}}">
+            <label for="name">Name:</label>
+            <input type="text" id="name" name="name" required>
+            <label for="age">Age:</label>
+            <input type="number" id="age" name="age" required>
+            <label for="gender">Gender:</label>
+            <div class="gender">
+                <div class="male">
+                    <input type="radio" name="gender" id="male" value="male">
+                    <label for="male">Male</label>
+                </div>
+                <div class="female">
+                    <input type="radio" name="gender" id="female" value="female">
+                    <label for="female">Female</label>
+                </div>
+            </div>
+            <label for="email">Email:</label>
+            <input type="text" id="email" name="email" required>
+            <label for="password">Password:</label>
+            <input type="password" id="password" name="password" required>
+            <button type="submit">Register</button>
+        </form>
+            {% if error %}
+                <p class="message" style="color: red;font:bold;">*{{error}},{{ message }}</p>
+            {% endif %}
+    </div>
+    
+</body>
+</html>

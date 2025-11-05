@@ -3,9 +3,109 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{url_for('static', filename='style.css')}}">
     <title>{{title}}</title>
 </head>
-<body>
-    <h1>Admin,{{Admin.name}}</h1>
+<body id="dashboard">
+    <header>
+        <h1>Welcome Admin, Mr. {{ Admin.name }}</h1>
+        <a href="{{ url_for('logout') }}"><button class="logout">Logout</button></a>
+    </header>
+    <div class="doctors">
+        {% set ns_cnt = namespace(blacklisted_cnt=0, not_blacklisted_cnt=0) %}
+        {% for doctor in Doctors %}
+            {% if doctor.is_blacklisted %}
+                {% set ns_cnt.blacklisted_cnt = ns_cnt.blacklisted_cnt + 1 %}
+            {% else %}
+                {% set ns_cnt.not_blacklisted_cnt = ns_cnt.not_blacklisted_cnt + 1 %}
+            {% endif %}
+        {% endfor %}
+        <div class="doc-head-content">
+            <h2>Registered Doctors - Blacklisted: {{ ns_cnt.blacklisted_cnt }}, Not Blacklisted: {{ ns_cnt.not_blacklisted_cnt }}</h2>
+            <div class="search_div">
+                <form action="/admin_dashboard/{{ Admin.id }}" method="get">
+                    <input type="text" name="doc_search" class="search" value="{{ doc_search }}" placeholder="Search by name">
+                    <button type="submit">Search</button>
+                </form>
+            {%if Doc_search %}
+                <a href="/admin_dashboard/{{ Admin.id }}" id="clear">Clear</a>
+            {% endif %}
+            </div>
+            <button><a href="/admin_dashboard/{{ Admin.id }}/add_doctor">Add Doctors</a></button>
+        </div>
+        <div class="doc-list">
+            {% for doctor in Doctors %}
+            {% set ns = namespace(dept_name='', degs='', description='') %}
+                {% for department in Departments %}
+                    {% if department.id == doctor.department_id  %}
+                        {% set ns.dept_name = department.name %}
+                    {% endif %}
+                {% endfor %}
+                {% for dc_prof in Doc_Profile %}
+                    {% if dc_prof.user_id == doctor.id %}
+                        {% set ns.degs = dc_prof.degrees %}
+                        {% set ns.description = dc_prof.description %}
+                    {% endif %}
+                {% endfor %}
+                <div class="doc-item {{ 'blacklisted' if doctor.is_blacklisted else '' }}">
+                    <div class="doc-item-top ">
+                        <h3>{{ doctor.name }}</h3>
+                        <button id="edit"><a href="/admin_dashboard/{{ Admin.id }}/edit_doc_details/{{ doctor.id }}">Edit</a></button>
+                        <button id="blacklist"><a href="/admin_dashboard/{{ Admin.id }}/blacklist/{{ doctor.id }}">Blacklist</a></button>
+                        <button id="delete"><a href="/">Delete</a></button>
+                    </div>
+                    <p>Id: {{doctor.id}}</p>
+                    <p>Email: {{ doctor.email }}</p>
+                    <p>Password: {{ doctor.password }}</p>
+                    <p>Degrees: {{ns.degs}}</p>
+                    <p>Years of Experience: {{doctor.yoe}} yrs</p>
+                    <p>Department: {{ ns.dept_name }}</p>
+                    <p>About: {{ ns.description }}</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="doctors">
+        <div class="doc-head-content">
+        {% set ns_cnt = namespace(blacklisted_cnt=0, not_blacklisted_cnt=0) %}
+        {% for patient in Patients %}
+            {% if patient.is_blacklisted %}
+                {% set ns_cnt.blacklisted_cnt = ns_cnt.blacklisted_cnt + 1 %}
+            {% else %}
+                {% set ns_cnt.not_blacklisted_cnt = ns_cnt.not_blacklisted_cnt + 1 %}
+            {% endif %}
+        {% endfor %}
+            <h2>Registered Patients - Blacklisted: {{ ns_cnt.blacklisted_cnt }}, Not Blacklisted: {{ ns_cnt.not_blacklisted_cnt }}</h2>
+            <div class="search_div">
+                <form action="/admin_dashboard/{{ Admin.id }}" method="get">
+                    <input type="text" name="pat_search" class="search" value="{{ pat_search }}" placeholder="Search by name">
+                    <button type="submit">Search</button>
+                </form>
+            {%if Pat_search %}
+                <a href="/admin_dashboard/{{ Admin.id }}" id="clear">Clear</a>
+            {% endif %}
+            </div>
+        </div>
+        <div class="doc-list">
+            {% for patient in Patients %}
+                <div class="doc-item {{ 'blacklisted' if patient.is_blacklisted else '' }}">
+                    <div class="doc-item-top">
+                        <h3>{{ patient.name }}</h3>
+                        <button id="edit"><a href="/admin_dashboard/{{ Admin.id }}/edit_pat_details/{{ patient.id }}">Edit</a></button>
+                        <button id="blacklist"><a href="/admin_dashboard/{{ Admin.id }}/blacklist/{{ patient.id }}">Blacklist</a></button>
+                        <button id="delete"><a href="/">Delete</a></button>
+                    </div>
+                    <p>Id: {{patient.id}}</p>
+                    <p>Email: {{ patient.email }}</p>
+                    <p>Password: {{ patient.password }}</p>
+                    <p>Age: {{ patient.age }}</p>
+                    <p>Gender: {{ patient.gender }}</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    <footer>
+        <p>&copy; 2025 Hospital Management System</p>
+    </footer>
 </body>
 </html>

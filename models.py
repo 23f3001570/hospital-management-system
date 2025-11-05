@@ -14,6 +14,7 @@ class User(db.Model):
     yoe = db.Column(db.Integer)  # years of experience for doctors
     age = db.Column(db.Integer)  # age for patients
     gender = db.Column(db.String(10))  # gender for patients
+    is_blacklisted = db.Column(db.Boolean, default=False)  # to blacklist doctors/patients
     # doctor_description = db.Column(db.Text)  # description for doctors
 
     doctor_appointments = db.relationship('Appointment', backref='doctor', lazy=True, foreign_keys='Appointment.doctor_id')

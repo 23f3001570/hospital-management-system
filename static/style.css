@@ -374,3 +374,142 @@ footer{
     margin-top: 20px;
     font-size: 18px;
 }
+.dept-item{
+    width: 100%;
+    border: 2px solid black;
+    border-radius: 5px;
+    padding: 4px 10px;
+    display: flex;
+    justify-content: space-between;
+}
+.dept-head-content{
+    margin-left: 10px;
+    font-size: 20px;
+}
+#view_doc{
+    border: 2px solid rgb(3, 142, 223);
+    background-color: white;
+    color: rgb(3, 142, 223);
+    padding: 5px 10px;
+    font-weight: bold;
+    border-radius: 8px;
+    cursor: pointer;
+}
+#view_doc a{
+    text-decoration: none;
+    color: rgb(3, 142, 223);
+    font-weight: bold;
+}
+#view_doc:hover{
+    background-color: rgb(3, 142, 223);
+    color: white;
+    transition: 0.1s;
+}
+#view_doc:hover a{
+    color: white;
+    font-weight: bold;
+}
+.dept-details{
+    padding: 3px 10px;
+    border-radius: 8px;
+    margin-left: 5px;
+    margin-right: 5px;
+}
+.dept-details p{
+    font-size: 20px;
+}
+.doc-heading{
+    margin-left:20px;
+}
+.schedule-main{
+    border:2px solid black;
+    border-radius: 8px;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 60%;
+    margin-left: 20px;
+}
+.schedules{
+    display: flex;
+    flex-direction: row;
+    gap: 50px;
+    text-align: center;
+    align-items: center;
+    width: 100%;
+    justify-content:space-between;
+    border: 1px solid black;
+    padding: 5px 10px;
+    border-radius:8px;
+}
+.schedule-slots{
+    display: flex;
+    flex-direction: row;
+    gap: 20px;
+}
+.schedule-slot-btn{
+    padding: 5px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    background-color: white;
+    color: #0bb5ff;
+    border: 2px solid #0bb5ff;
+    font-weight: bold;
+}
+.schedule-slot-btn:hover{
+    background-color: #0bb5ff;
+    color: white;
+    transition: 0.1s;
+}
+.booked-btn{
+    background-color: white;
+    color: red;
+    border: 2px solid red;
+    cursor: not-allowed;
+    padding: 5px 10px;
+    border-radius: 8px;
+}
+.appointment-btn{
+    display: flex;
+    gap:20px;
+}
+#cancel-apntmnt{
+    padding: 5px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    background-color: white;
+    color: red;
+    border: 2px solid red;
+    font-weight: bold;
+}
+#cancel-apntmnt a{
+    text-decoration: none;
+    color: red;
+    font-weight: bold;
+}
+#cancel-apntmnt:hover{
+    background-color: red;
+    transition: 0.1s;
+}
+#cancel-apntmnt:hover a{
+    color: white;
+    font-weight: bold;
+}
+#pat-app-hist{
+    border: 2px solid black;
+
+}
+#pat-app-hist th,td{
+    border: 2px solid black;
+}
+.cancelled{
+    background-color: red;
+    color: white;
+    font-weight: bold;
+}
+.flashes{
+    color: red;
+    font-weight: bold;
+    font-size: 18px;
+}

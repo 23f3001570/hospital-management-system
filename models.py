@@ -50,6 +50,8 @@ class Treatment(db.Model):
     diagnosis = db.Column(db.String(300), nullable=False)
     prescription = db.Column(db.String(300), nullable=False)
     notes = db.Column(db.Text)
+    doctor_id = db.Column(db.Integer, db.ForeignKey('users.id'),nullable=False) 
+    patient_id = db.Column(db.Integer, db.ForeignKey('users.id'),nullable=False)
 
 class Department(db.Model):
     __tablename__ = 'department'
@@ -62,3 +64,11 @@ class Department(db.Model):
     def __repr__(self):
         return f"Department('{self.name}', '{self.description}', '{self.no_of_doctors}')"
 
+class DoctorSchedule(db.Model):
+    __tablename__ = 'doctor_schedule'
+    id = db.Column(db.Integer, primary_key=True)
+    doctor_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)  #for connecting dbs
+    date = db.Column(db.String(20), nullable=False)  # e.g., "2024-12-31"
+    start_time = db.Column(db.String(20), nullable=False)  # e.g., "09:00 AM"
+    end_time = db.Column(db.String(20), nullable=False)  # e.g., "05:00 PM"
+    is_booked = db.Column(db.Boolean, default=False)

@@ -9,7 +9,43 @@
 <body id="dashboard">
     <header>
         <h1>Welcome, Mr. {{ Patient.name }}</h1>
-        <a href="{{ url_for('logout') }}"><button class="logout">Logout</button></a>
+        <div class="buttons">
+            <a href="/patient_dashboard/{{ Patient.id }}/history"><button class="logout">Appointment-history</button></a>
+            <a href="/patient_dashboard/{{ Patient.id }}/edit"><button class="logout">Edit Profile</button></a>
+            <a href="{{ url_for('logout') }}"><button class="logout">Logout</button></a>
+        </div>
     </header>
+    <div class="dept-head-content">
+        <h2>Departments - {{ Departments|length }}</h2>
+    </div>
+    <div class="doctors">
+        <div class="doc-list">
+            {% for department in Departments %}
+                <div class="dept-item">
+                    <h3>{{ department.name }} - No:of Doctors:-{{ department.no_of_doctors }}</h3>
+                    <button id="view_doc"><a href="/patient_dashboard/{{ Patient.id }}/doctor/{{ department.id }}">View Doctors</a></button>
+                </div>
+            {% endfor %}
+    </div>
+    </div>
+    <div class="dept-head-content">
+        <h2>Upcoming Appointments - {{ Upcoming_Appointments|length }}</h2>
+    </div>
+    <div class="doctors">
+        <div class="doc-list">
+        {% if Upcoming_Appointments %}
+            {% for appointment in Upcoming_Appointments %}
+                <div class="dept-item">
+                    <h3>Doctor: {{ appointment.doctor.name }} | Date: {{ appointment.appointment_date }} |  Time: {{ appointment.appointment_time }} | Status: {{ appointment.status }}</h3>
+                    <div class="appointment-btn">
+                        <button id="view_doc"><a href="/patient_dashboard/{{ Patient.id }}/doctor/{{ appointment.doctor.id }}">View Doctor</a></button>
+                        <button id="cancel-apntmnt"><a href="/patient_dashboard/{{ Patient.id }}/doctor/{{ appointment.doctor.id }}/cancel/{{appointment.appointment_time}}/{{appointment.appointment_date}}">Cancel</a></button>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <h3>No upcoming appointments.</h3>
+        {% endif %}
+    </div>
 </body>
 </html>

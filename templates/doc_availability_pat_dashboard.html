@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{url_for('static', filename='style.css')}}">
+    <title>{{title}}</title>
+</head>
+<body id="dashboard">
+    <header>
+        <a href="/patient_dashboard/{{ Patient.id }}"><button class="logout">Home</button></a>
+        <h1>Welcome, Mr. {{ Patient.name }}</h1>
+        <a href="{{ url_for('logout') }}"><button class="logout">Logout</button></a>
+    </header>
+    <h2 class="doc-heading">{{ Doctor.name }}'s Availability</h2>
+    <div class="schedule-main">
+        {% if Schedule %}
+            {% for date, slots in Schedule.items() %}
+            <div class="schedules">
+                <div class="schedule-date">{{ date }}</div>
+                <div class="schedule-slots">
+                    {% for slot in slots %}
+                    <form action="/book_appointment/{{ slot.id }}/{{ Doctor.id }}/{{ Patient.id }}/{{ DeptId }}" method="POST">
+                        <button class="{{ 'booked-btn' if slot.is_booked else 'schedule-slot-btn' }}">{{ slot.start_time }} - {{ slot.end_time }}</button>
+                    </form>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p>No availability provided by the doctor.</p>
+        {% endif %}
+        {%with messages = get_flashed_messages() %}
+            {% if messages %}
+                <ul class="flashes">
+                {% for message in messages %}
+                    <li>*{{ message }}</li>
+                {% endfor %}
+                </ul>
+            {% endif %}
+        {% endwith %}
+
+    </div>
+</body>
+</html>

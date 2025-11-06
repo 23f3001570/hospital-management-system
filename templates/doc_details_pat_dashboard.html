@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{url_for('static', filename='style.css')}}">
+    <title>{{title}}</title>
+</head>
+<body id="dashboard">
+    <header>
+        <a href="/patient_dashboard/{{ Patient.id }}"><button class="logout">Home</button></a>
+        <h1>Welcome Patient, Mr. {{ Patient.name }}</h1>
+        <a href="{{ url_for('logout') }}"><button class="logout">Logout</button></a>
+    </header>
+    <div class="dept-details">
+        <h2>Department: {{ Departments.name }}</h2>
+        <p>{{ Departments.description }}</p>
+    </div>
+    <div class="doctors">
+        <div class="doc-head-content">
+            <h2>Total Doctors - {{ Doctors|length }}</h2>
+            <div class="search_div">
+                <form action="/patient_dashboard/{{ Patient.id }}/doctor/{{ Departments.id }}" method="get">
+                    <input type="text" name="doc_search" class="search" value="{{ doc_search }}" placeholder="Search by name">
+                    <button type="submit">Search</button>
+                </form>
+            {%if Doc_search %}
+                <a href="/patient_dashboard/{{ Patient.id }}/doctor/{{ Departments.id }}" id="clear">Clear</a>
+            {% endif %}
+            </div>
+        </div>
+        <div class="doc-list">
+            {% for doctor in Doctors %}
+            {% set ns = namespace(degs='', description='') %}
+                {% for dc_prof in Doc_Profile %}
+                    {% if dc_prof.user_id == doctor.id %}
+                        {% set ns.degs = dc_prof.degrees %}
+                        {% set ns.description = dc_prof.description %}
+                    {% endif %}
+                {% endfor %}
+                <div class="doc-item">
+                    <div class="doc-item-top ">
+                        <h3>{{ doctor.name }}</h3>
+                        <button id="edit"><a href="/patient_dashboard/{{ Patient.id }}/doctor/{{ Departments.id }}/availability/{{ doctor.id }}">View Availability</a></button>
+                    </div>
+                    <p>Degrees: {{ns.degs}}</p>
+                    <p>Years of Experience: {{doctor.yoe}} yrs</p>
+                    <p>Department: {{ Departments.name }}</p>
+                    <p>About: {{ ns.description }}</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</body>
+</html>

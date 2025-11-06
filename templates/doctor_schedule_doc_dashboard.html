@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{url_for('static', filename='style.css')}}">
+    <title>{{title}}</title>
+</head>
+<body id="dashboard">
+    <header>
+        <a href="/admin_dashboard/{{ Doctor.id }}"><button class="logout">Home</button></a>
+        <h1>Welcome, Mr. {{ Doctor.name }}</h1>
+        <a href="{{ url_for('logout') }}"><button class="logout">Logout</button></a>
+    </header>
+    <div class="login register add-doctor">
+        <h2>Provide your Availability   </h2>
+        <form method="POST" action="/doctor_dashboard/{{ Doctor.id }}/provide_schedule">
+            <label for="date">Date:</label>
+            <input type="date" id="date" name="date" required>
+            <label for="start_time">Start Time:</label>
+            <input type="time" id="start_time" name="start_time" required>
+            <label for="end_time">End Time:</label>
+            <input type="time" id="end_time" name="end_time" required>
+            <button type="submit">Submit</button>
+        </form>
+        {% with messages=get_flashed_messages() %}
+            {% if messages %}
+            <!-- else will appear as array -->
+                {% for message in messages %}
+                <p class="message" style="color: red;font:bold;">*{{ message }}</p>
+                {%endfor%}
+            {% endif %}
+        {% endwith %}
+    </div>
+    
+</body>
+</html>

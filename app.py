@@ -103,8 +103,9 @@ def admin_dashboard(id):
     departments = Department.query.all()
     doc_profile = DoctorProfile.query.all()
     today =date.today().isoformat()
+    appointments = Appointment.query.all()
     upcoming_appointments = Appointment.query.filter(Appointment.status=='Booked',Appointment.appointment_date>=today).order_by(Appointment.appointment_date.asc()).all()
-    return render_template('admin_dashboard.html', title='Admin Dashboard', Admin=user, Doctors=doctors, Patients=patients, Departments=departments, Doc_Profile=doc_profile, Doc_search=doc_search, Pat_search=pat_search, Upcoming_Appointments=upcoming_appointments)
+    return render_template('admin_dashboard.html', title='Admin Dashboard', Admin=user, Doctors=doctors, Patients=patients, Departments=departments, Doc_Profile=doc_profile, Doc_search=doc_search, Pat_search=pat_search, Upcoming_Appointments=upcoming_appointments, Appointments=appointments)
 
 @app.route('/doctor_dashboard/<int:id>')
 def doctor_dashboard(id):
@@ -282,6 +283,20 @@ def view_patient_history(id, patId):
     appointments = Appointment.query.filter_by(patient_id=patId).all()
     treatments = Treatment.query.filter(Treatment.appointment_id.in_([a.id for a in appointments])).all()
     return render_template('admin_dashboard_pat_hist.html', title='Patient History', Admin=admin, Patient=patient, Appointments=appointments, Treatments=treatments)
+
+
+@app.route('/admin_dashboard/<int:id>/doctor/<int:docId>/history')
+def view_doc_records(id, docId):
+    if 'user_id' not in session:
+        session.clear()
+        return redirect(url_for('login'))
+    admin = User.query.get(id)
+    doctor = User.query.get(docId)
+    appointments = Appointment.query.filter_by(doctor_id=docId).all()
+    treatments = Treatment.query.filter(Treatment.appointment_id.in_([a.id for a in appointments])).all()
+    return render_template('doc_records_admin_dashboard.html', title='Doctor Records', Admin=admin, Doctor=doctor, Appointments=appointments, Treatments=treatments)
+
+
 
 #-----------------------------------------Patient Dashboard------------------------------------
 

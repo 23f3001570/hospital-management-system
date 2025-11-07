@@ -35,9 +35,13 @@
             <input type="password" id="password" name="password" required>
             <button type="submit">Register</button>
         </form>
-            {% if error %}
-                <p class="message" style="color: red;font:bold;">*{{error}},{{ message }}</p>
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <p class="message" style="color: red;font:bold;">*{{ message }}</p>
+                {% endfor %}
             {% endif %}
+        {% endwith %}
     </div>
     
 </body>

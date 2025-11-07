@@ -104,6 +104,25 @@
             {% endfor %}
         </div>
     </div>
+        <div class="dept-head-content">
+        <h2>Upcoming Appointments - {{ Upcoming_Appointments|length }}</h2>
+    </div>
+    <div class="doctors">
+        <div class="doc-list">
+        {% if Upcoming_Appointments %}
+            {% for appointment in Upcoming_Appointments %}
+                <div class="dept-item">
+                    <h3>Doctor:{{ appointment.doctor.name }} | Patient: {{ appointment.patient.name }} | Date: {{ appointment.appointment_date }} |  Time: {{ appointment.appointment_time }} | Status: {{ appointment.status }}</h3>
+                    <div class="appointment-btn">
+                        <button id="view_doc"><a href="/admin_dashboard/{{ Admin.id }}/patient/{{ appointment.patient_id }}/history">View Patient History</a></button>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <h3>No upcoming appointments.</h3>
+        {% endif %}
+    </div>
+    </div>
     <footer>
         <p>&copy; 2025 Hospital Management System</p>
     </footer>

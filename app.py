@@ -43,9 +43,11 @@ def login_post():
             return redirect(url_for('patient_dashboard',id=user.id))
         else:
             session.clear()
-            return render_template('login.html', title='Login page', error='Your account has been blacklisted',message='Please contact admin.')
+            flash("Your account has been blacklisted. Please contact admin.")
+            return redirect(url_for('login'))
     else:
-        return render_template('login.html', title='Login page', error='Invalid credentials',message='Please try again.')
+        flash("Invalid credentials. Please try again.")
+        return redirect(url_for('login'))
 
 @app.route('/register')
 def register():
@@ -62,7 +64,8 @@ def register_post():
     gender = request.form.get('gender')
     existing_user = User.query.filter_by(email=email).first()
     if existing_user:
-        return render_template('register.html', title='Register page', error='Email already exists', message='Please use a different email id.')
+        flash("Email already exists. Please use a different email id.")
+        return redirect(url_for('register'))
     new_user = User(name=name, role='patient', email=email, password=password, age=age, gender=gender)
     db.session.add(new_user)
     db.session.commit()
@@ -99,7 +102,9 @@ def admin_dashboard(id):
     # user = User.query.get(id)
     departments = Department.query.all()
     doc_profile = DoctorProfile.query.all()
-    return render_template('admin_dashboard.html', title='Admin Dashboard', Admin=user, Doctors=doctors, Patients=patients, Departments=departments, Doc_Profile=doc_profile, Doc_search=doc_search, Pat_search=pat_search)
+    today =date.today().isoformat()
+    upcoming_appointments = Appointment.query.filter(Appointment.status=='Booked',Appointment.appointment_date>=today).order_by(Appointment.appointment_date.asc()).all()
+    return render_template('admin_dashboard.html', title='Admin Dashboard', Admin=user, Doctors=doctors, Patients=patients, Departments=departments, Doc_Profile=doc_profile, Doc_search=doc_search, Pat_search=pat_search, Upcoming_Appointments=upcoming_appointments)
 
 @app.route('/doctor_dashboard/<int:id>')
 def doctor_dashboard(id):
@@ -107,7 +112,17 @@ def doctor_dashboard(id):
         session.clear()
         return redirect(url_for('login'))
     user = User.query.get(id)
-    return render_template('doctor_dashboard.html', title='Doctor Dashboard', Doctor=user)
+    if user.is_blacklisted:
+        session.clear()
+        return redirect(url_for('login'))
+    today =date.today().isoformat()
+    Appointments = Appointment.query.all()
+    upcoming_appointments = Appointment.query.filter(Appointment.doctor_id==id,Appointment.status=='Booked',Appointment.appointment_date>=today).order_by(Appointment.appointment_date.asc()).all()
+    assigned_patients_ids = set(appointment.patient_id for appointment in Appointments if appointment.doctor_id == id)
+    assigned_patients = User.query.filter(User.id.in_(assigned_patients_ids)).all()
+    return render_template('doctor_dashboard.html', title='Doctor Dashboard', Doctor=user, Upcoming_Appointments=upcoming_appointments, Assigned_Patients=assigned_patients)
+
+
 
 @app.route('/patient_dashboard/<int:id>')
 def patient_dashboard(id):
@@ -121,7 +136,6 @@ def patient_dashboard(id):
     department = Department.query.all()
     today =date.today().isoformat()
     upcoming_appointments = Appointment.query.filter(Appointment.patient_id==id,Appointment.status=='Booked',Appointment.appointment_date>=today).order_by(Appointment.appointment_date.asc()).all()
-    # future_upcoming_appointments = [a for a in upcoming_appointments if datetime.strptime(a.appointment_date,"%Y-%m-%d").date()>=today]
     appointments = Appointment.query.filter_by(patient_id=id).all()
     return render_template('patient_dashboard.html', title='Patient Dashboard', Patient=user, Departments=department, Upcoming_Appointments=upcoming_appointments, Appointments=appointments)
 
@@ -258,9 +272,16 @@ def blacklist_doc(id, docId):
     return redirect(url_for('admin_dashboard', id=id))
 
 
-
-
-
+@app.route('/admin_dashboard/<int:id>/patient/<int:patId>/history')
+def view_patient_history(id, patId):
+    if 'user_id' not in session:
+        session.clear()
+        return redirect(url_for('login'))
+    admin = User.query.get(id)
+    patient = User.query.get(patId)
+    appointments = Appointment.query.filter_by(patient_id=patId).all()
+    treatments = Treatment.query.filter(Treatment.appointment_id.in_([a.id for a in appointments])).all()
+    return render_template('admin_dashboard_pat_hist.html', title='Patient History', Admin=admin, Patient=patient, Appointments=appointments, Treatments=treatments)
 
 #-----------------------------------------Patient Dashboard------------------------------------
 
@@ -321,16 +342,13 @@ def view_doc_availability(id, deptId, docId):
     if user.is_blacklisted:
         session.clear()
         return redirect(url_for('login'))
-    doctor = User.query.get(docId)
+    doctor = User.query.filter(User.id==docId,User.is_blacklisted==False).first()
     today = date.today().isoformat()
     schedule = DoctorSchedule.query.filter(DoctorSchedule.doctor_id==docId,DoctorSchedule.date>today).order_by(DoctorSchedule.date, DoctorSchedule.start_time).all()
     grouped_schedule = defaultdict(list)
     for s in schedule:
         grouped_schedule[s.date].append(s)
     schedule = dict(grouped_schedule)
-
-    if not doctor or doctor.role != 'doctor' or doctor.is_blacklisted:
-        return redirect(url_for('patient_dashboard', id=id))
     return render_template('doc_availability_pat_dashboard.html', title='Doctor Availability', Patient=user, Doctor=doctor, Schedule=schedule, DeptId=deptId)
 
 
@@ -341,7 +359,7 @@ def book_appointment(slot_id, docId, patId, DeptId):
         session.clear()
         return redirect(url_for('login'))
     user = User.query.get(patId)
-    doctor = User.query.get(docId)
+    # doctor = User.query.get(docId)
     if user.is_blacklisted:
         session.clear()
         return redirect(url_for('login'))
@@ -351,7 +369,8 @@ def book_appointment(slot_id, docId, patId, DeptId):
         new_appointment = Appointment(doctor_id=docId, patient_id=patId, appointment_date=slot.date, appointment_time=(slot.start_time+'-'+slot.end_time), status='Booked')
         db.session.add(new_appointment)
         db.session.commit()
-        return redirect(f'/patient_dashboard/{patId}/doctor/{doctor.department_id}/availability/{docId}')
+        # return redirect(f'/patient_dashboard/{patId}/doctor/{doctor.department_id}/availability/{docId}')
+        return redirect(url_for('view_doc_availability', id=patId, deptId=DeptId, docId=docId))
     flash("Selected slot is already booked. Please choose another slot.")
     return redirect(url_for('view_doc_availability', id=patId, deptId=DeptId, docId=docId))
 
@@ -401,7 +420,13 @@ def provide_schedule(id):
         session.clear()
         return redirect(url_for('login'))
     doctor = User.query.get(id)
-    return render_template('doctor_schedule_doc_dashboard.html', title='Doctor Schedule', Doctor=doctor)
+    today = date.today().isoformat()
+    schedule = DoctorSchedule.query.filter(DoctorSchedule.doctor_id==id,DoctorSchedule.date>today).order_by(DoctorSchedule.date, DoctorSchedule.start_time).all()
+    grouped_schedule = defaultdict(list)
+    for s in schedule:
+        grouped_schedule[s.date].append(s)
+    schedule = dict(grouped_schedule)
+    return render_template('doctor_schedule_doc_dashboard.html', title='Doctor Schedule', Doctor=doctor, Schedule=schedule)
 
 @app.post('/doctor_dashboard/<int:id>/provide_schedule')
 def provide_schedule_post(id):
@@ -415,11 +440,89 @@ def provide_schedule_post(id):
     if selected_date<=today:
         flash("please select future dates")#cant provide error as argument so using flash instead.
         return redirect(url_for('provide_schedule',id=id))
+    existing_schedule = DoctorSchedule.query.filter_by(doctor_id=id, date=selected_date, start_time=start_time, end_time=end_time).first()
+    if existing_schedule:
+        flash("Schedule already exists for the selected time slot.")
+        return redirect(url_for('provide_schedule', id=id))
     doctor_schedule = DoctorSchedule(doctor_id=id, date=selected_date, start_time=start_time, end_time=end_time, is_booked=False)
     db.session.add(doctor_schedule)
     db.session.commit()
+    return redirect(url_for('provide_schedule', id=id))
+
+@app.route('/doctor_dashboard/<int:id>/cancel/<int:appId>')
+def cancel_appointment_doc(id, appId):
+    if 'user_id' not in session:
+        session.clear()
+        return redirect(url_for('login'))
+    doctor = User.query.get(id)
+    if doctor.is_blacklisted:
+        session.clear()
+        return redirect(url_for('login'))
+    appointment = Appointment.query.get(appId)
+    if appointment and appointment.status=='Booked':
+        appointment.status = 'Cancelled'
+        # doctor_schedule = DoctorSchedule.query.filter_by(doctor_id=id, date=appointment.appointment_date, start_time=appointment.appointment_time.split('-')[0]).first()
+        # if doctor_schedule:
+        #     doctor_schedule.is_booked = False #if doctor is cancelling then he is not free during that particular slot.
+        db.session.commit()
     return redirect(url_for('doctor_dashboard', id=id))
 
+@app.route('/doctor_dashboard/<int:id>/update/<int:appId>/patient/<int:patId>')
+def update_treatment(id, appId, patId):
+    if 'user_id' not in session:
+        session.clear()
+        return redirect(url_for('login'))
+    doctor = User.query.get(id)
+    if doctor.is_blacklisted:
+        session.clear()
+        return redirect(url_for('login'))
+    appointment = Appointment.query.get(appId)
+    patient = User.query.get(patId)
+    return render_template('doctor_dashboard_treatment_update.html', title='Update Treatment', Doctor=doctor, Appointment=appointment, Patient=patient)
+
+
+@app.post('/doctor_dashboard/<int:id>/update/<int:appId>/patient/<int:patId>')
+def update_treatment_post(id, appId, patId):
+    if 'user_id' not in session:
+        session.clear()
+        return redirect(url_for('login'))
+    diagnosis = request.form.get('diagnosis')
+    prescription = request.form.get('prescription')
+    note = request.form.get('note')
+    new_treatment = Treatment(appointment_id=appId, patient_id=patId, doctor_id=id, diagnosis=diagnosis, prescription=prescription, notes=note)
+    db.session.add(new_treatment)
+    db.session.commit()
+    return redirect(url_for('doctor_dashboard', id=id))
+
+@app.route('/doctor_dashboard/<int:id>/complete/<int:appId>')
+def mark_as_complete(id,appId):
+    if 'user_id' not in session:
+        session.clear()
+        return redirect(url_for('login'))
+    doctor = User.query.get(id)
+    if doctor.is_blacklisted:
+        session.clear()
+        return redirect(url_for('login'))
+    appointment = Appointment.query.get(appId)
+    if appointment and appointment.status=='Booked':
+        appointment.status = 'Completed'
+        db.session.commit()
+    return redirect(url_for('doctor_dashboard', id=id))
+
+
+@app.route('/doctor_dashboard/<int:id>/patient/<int:patId>/history')
+def view_patient_history_doc_dashboard(id, patId):
+    if 'user_id' not in session:
+        session.clear()
+        return redirect(url_for('login'))
+    doctor = User.query.get(id)
+    if doctor.is_blacklisted:
+        session.clear()
+        return redirect(url_for('login'))
+    patient = User.query.get(patId)
+    appointments = Appointment.query.filter(Appointment.patient_id==patId, Appointment.doctor_id==id).all()
+    treatments = Treatment.query.filter(Treatment.appointment_id.in_([a.id for a in appointments])).all()
+    return render_template('appointment_history_doc_dashboard.html', title='Patient History', Doctor=doctor, Patient=patient, Appointments=appointments, Treatments=treatments)
 
 
 

@@ -32,6 +32,23 @@
             {% endif %}
         {% endwith %}
     </div>
+    <h2 class="doc-heading">{{ Doctor.name }}'s Updated Availability</h2>
+    <div class="schedule-main">
+        {% if Schedule %}
+            {% for date, slots in Schedule.items() %}
+            <div class="schedules">
+                <div class="schedule-date">{{ date }}</div>
+                <div class="schedule-slots">
+                    {% for slot in slots %}
+                        <button class="{{ 'booked-btn' if slot.is_booked else 'schedule-slot-btn' }}">{{ slot.start_time }} - {{ slot.end_time }}</button>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p>No availability provided by the doctor.</p>
+        {% endif %}
+    </div>
     
 </body>
 </html>

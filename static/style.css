@@ -233,7 +233,7 @@ header{
     border-radius: 8px;
     padding: 1px 8px;
 }
-.doc-head-content button{
+.doc-head-content button,#mark_complete{
     padding: 5px 10px;
     border: 2px solid rgb(8, 198, 8);
     background-color: white;
@@ -241,17 +241,17 @@ header{
     border-radius: 8px;
     cursor: pointer;
 }
-.doc-head-content button a{
+.doc-head-content button a,#mark_complete a{
     text-decoration: none;
     color: rgb(8, 198, 8);
     font-weight: bold;
     font-size: 15px;
 }
-.doc-head-content button:hover{
+.doc-head-content button:hover,#mark_complete:hover{
     background-color: rgb(8, 198, 8);
     transition: 0.1s;
 }
-.doc-head-content button:hover a{
+.doc-head-content button:hover a,#mark_complete:hover a{
     color: white;
     font-weight: bold;
 }
@@ -386,7 +386,7 @@ footer{
     margin-left: 10px;
     font-size: 20px;
 }
-#view_doc{
+#view_doc ,#update_treatment{
     border: 2px solid rgb(3, 142, 223);
     background-color: white;
     color: rgb(3, 142, 223);
@@ -395,17 +395,17 @@ footer{
     border-radius: 8px;
     cursor: pointer;
 }
-#view_doc a{
+#view_doc a,#update_treatment a{
     text-decoration: none;
     color: rgb(3, 142, 223);
     font-weight: bold;
 }
-#view_doc:hover{
+#view_doc:hover,#update_treatment:hover{
     background-color: rgb(3, 142, 223);
     color: white;
     transition: 0.1s;
 }
-#view_doc:hover a{
+#view_doc:hover a,#update_treatment:hover a{
     color: white;
     font-weight: bold;
 }

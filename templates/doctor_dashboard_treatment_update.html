@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <title>{{title}}</title>
+</head>
+<body id="dashboard">
+    <header>
+        <a href="/doctor_dashboard/{{ Doctor.id }}"><button class="logout">Home</button></a>
+        <h1>Welcome Doctor, Dr. {{ Doctor.name }}</h1>
+        <a href="{{ url_for('logout') }}"><button class="logout">Logout</button></a>
+    </header>
+    <h2 class="doc-heading">Patient Name : {{ Patient.name }}</h2>
+    <div class="login register add-doctor">
+    <h2>Update Treatment Details</h2>
+        <form method="POST" action="/doctor_dashboard/{{ Doctor.id }}/update/{{ Appointment.id }}/patient/{{ Appointment.patient.id }}">
+                <label for="diagnosis">Diagnosis:</label>
+                <input type="text" id="diagnosis" name="diagnosis" required>
+                <label for="prescription">Prescription:</label>
+                <input type="text" id="prescription" name="prescription" required>
+                <label for="email">Note:</label>
+                <input type="text" id="note" name="note" required>
+            <button type="submit">Update</button>
+        </form>
+        {%if error %}
+            <p style="color:red;">*{{ error }},{{message}}</p>
+        {% endif %}
+    </div>
+</body>
+</html>

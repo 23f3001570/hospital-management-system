@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{url_for('static', filename='style.css')}}">
+    <title>{{title}}</title>
+</head>
+<body id="dashboard">
+    <header>
+        <a href="/admin_dashboard/{{ Admin.id }}"><button class="logout">Home</button></a>
+        <h1>Welcome, Mr. {{ Admin.name }}</h1>
+        <a href="{{ url_for('logout') }}"><button class="logout">Logout</button></a>
+    </header>
+    <h2>{{Patient.name}}'s Appointment History</h2>
+    <table id="pat-app-hist">
+        <thead>
+            <th>Dr Name</th>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Status</th>
+            <th>Diagnosis</th>
+            <th>Prescription</th>
+            <th>Notes</th>
+        </thead>
+        {% for appointment in Appointments %}
+        {%if appointment.status != 'Cancelled' %}
+            {% for treatment in Treatments %}
+                {% if treatment.appointment_id == appointment.id %}
+                    <tbody>
+                        <td>{{appointment.doctor.name}}</td>
+                        <td>{{appointment.appointment_date}}</td>
+                        <td>{{appointment.appointment_time}}</td>
+                        <td>{{appointment.status}}</td>
+                        <td>{{treatment.diagnosis}}</td>
+                        <td>{{treatment.prescription}}</td>
+                        <td>{{treatment.notes}}</td>
+                    </tbody>
+                {%endif%}
+            {% endfor %}
+        {% else %}
+                    <tbody class="cancelled">
+                        <td>{{appointment.doctor.name}}</td>
+                        <td>{{appointment.appointment_date}}</td>
+                        <td>{{appointment.appointment_time}}</td>
+                        <td>{{appointment.status}}</td>
+                        <td>N/A</td>
+                        <td>N/A</td>
+                        <td>N/A</td>
+                    </tbody>
+                {% endif %}
+        {% endfor %}
+    </table>
+</body>
+</html>

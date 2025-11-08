@@ -8,7 +8,7 @@
 </head>
 <body id="dashboard">
     <header>
-        <a href="/admin_dashboard/{{ Doctor.id }}"><button class="logout">Home</button></a>
+        <a href="/doctor_dashboard/{{ Doctor.id }}"><button class="logout">Home</button></a>
         <h1>Welcome, Mr. {{ Doctor.name }}</h1>
         <a href="{{ url_for('logout') }}"><button class="logout">Logout</button></a>
     </header>
@@ -49,6 +49,5 @@
             <p>No availability provided by the doctor.</p>
         {% endif %}
     </div>
-    
 </body>
 </html>

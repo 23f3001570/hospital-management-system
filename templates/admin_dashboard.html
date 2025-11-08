@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="{{url_for('static', filename='style.css')}}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <title>{{title}}</title>
 </head>
 <body id="dashboard">
@@ -11,6 +12,24 @@
         <h1>Welcome Admin, Mr. {{ Admin.name }}</h1>
         <a href="{{ url_for('logout') }}"><button class="logout">Logout</button></a>
     </header>
+    <div class="charts">
+        <div class="chart-container">
+            <h2>Departments</h2>
+            <canvas id="departmentsChart" width="300" height="300"></canvas>
+        </div>
+        <div class="chart-container">
+            <h2>Doctor Status</h2>
+            <canvas id="docStatusChart" width="300" height="300"></canvas>
+        </div>
+        <div class="chart-container">
+            <h2>Patient Status</h2>
+            <canvas id="patientStatusChart" width="300" height="300"></canvas>
+        </div>
+        <div class="appointments">
+            <h2>Appointments Overview</h2>
+            <canvas id="appointmentsChart" width="300" height="300"></canvas>
+        </div>
+    </div>
     <div class="doctors">
         {% set ns_cnt = namespace(blacklisted_cnt=0, not_blacklisted_cnt=0) %}
         {% for doctor in Doctors %}
@@ -52,7 +71,6 @@
                         <h3>{{ doctor.name }}</h3>
                         <button id="edit"><a href="/admin_dashboard/{{ Admin.id }}/edit_doc_details/{{ doctor.id }}">Edit</a></button>
                         <button id="blacklist"><a href="/admin_dashboard/{{ Admin.id }}/blacklist/{{ doctor.id }}">Blacklist</a></button>
-                        <button id="delete"><a href="/">Delete</a></button>
                     </div>
                     <p>Id: {{doctor.id}}</p>
                     <p>Email: {{ doctor.email }}</p>
@@ -96,7 +114,6 @@
                         <h3>{{ patient.name }}</h3>
                         <button id="edit"><a href="/admin_dashboard/{{ Admin.id }}/edit_pat_details/{{ patient.id }}">Edit</a></button>
                         <button id="blacklist"><a href="/admin_dashboard/{{ Admin.id }}/blacklist/{{ patient.id }}">Blacklist</a></button>
-                        <button id="delete"><a href="/">Delete</a></button>
                     </div>
                     <p>Id: {{patient.id}}</p>
                     <p>Email: {{ patient.email }}</p>
@@ -133,10 +150,10 @@
         <h2>Past Appointments - {{ Appointments|length }}</h2>
     </div>
     <div class="doctors">
-        <div class="doc-list">
+        <div class="doc-list ">
         {% if Appointments %}
             {% for appointment in Appointments %}
-                <div class="dept-item">
+                <div class="dept-item {{ 'cancelled' if appointment.status=='Cancelled' else 'completed' }}">
                     <h3>Doctor:{{ appointment.doctor.name }} | Patient: {{ appointment.patient.name }} | Date: {{ appointment.appointment_date }} |  Time: {{ appointment.appointment_time }} | Status: {{ appointment.status }}</h3>
                     <div class="appointment-btn">
                         <button id="view_doc"><a href="/admin_dashboard/{{ Admin.id }}/patient/{{ appointment.patient_id }}/history">View Patient History</a></button>
@@ -148,8 +165,7 @@
         {% endif %}
     </div>
     </div>
-    <footer>
-        <p>&copy; 2025 Hospital Management System</p>
-    </footer>
+
+    <script src="{{url_for('static',filename = 'chart.js')}}"></script>
 </body>
 </html>

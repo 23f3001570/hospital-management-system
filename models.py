@@ -1,9 +1,10 @@
 from flask_sqlalchemy import SQLAlchemy
 # from app import db
 db=SQLAlchemy()
+from flask_login import UserMixin
 
 
-class User(db.Model):
+class User(UserMixin, db.Model):
     __tablename__='users'
     id = db.Column(db.Integer,primary_key=True)
     role = db.Column(db.String(20), nullable=False)  #diff roles like:- 'admin', 'doctor', 'patient'

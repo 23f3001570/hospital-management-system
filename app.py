@@ -1,9 +1,11 @@
-from flask import Flask,render_template,request,redirect,url_for,session,flash
+from flask import Flask,render_template,request,redirect,url_for,session,flash,jsonify
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate #for updating models(added additional col to users model is_blacklisted,etc....)
 from models import db,User,Appointment,Treatment,Department,DoctorProfile,DoctorSchedule
 from collections import defaultdict
 from datetime import date
+from flask_login import LoginManager,login_user,logout_user,current_user,login_required
+
 app = Flask(__name__)
 app.config['SQLALCHEMY_DATABASE_URI']='sqlite:///site.db' #specifying db uri
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS']=False #for better performance we disable tracking modifications
@@ -11,6 +13,15 @@ app.secret_key = 'this-is-the-secret-key-set-for-my-session-app.secret_key@123'
 # db=SQLAlchemy(app)
 db.init_app(app)
 migrate = Migrate(app, db)
+
+login_manager = LoginManager(app)
+login_manager.login_view = 'login'
+login_manager.login_message_category = 'info'
+
+@login_manager.user_loader
+def load_user(user_id):
+    return User.query.get(int(user_id))
+
 
 @app.route('/')
 @app.route('/home')
@@ -24,7 +35,79 @@ def login():
 @app.route('/about')
 def about():
     admin = User.query.filter_by(role='admin').first()
+
     return render_template('about.html', title='About page', Admin=admin)
+
+
+#-----------------------charts------------------------------#
+@app.route('/data')
+def data():
+
+    chart_data = {
+        'labels': ['Jan', 'Feb', 'Mar'],
+        'values': [10, 20, 30]
+    }
+    return jsonify(chart_data)
+
+@app.route("/admin_appointment_data")
+@login_required
+def admin_appointment_data():
+    appointments = Appointment.query.all()
+    status_count = defaultdict(int)
+    for appointment in appointments:
+        status_count[appointment.status] += 1
+    chart_data = {
+        'labels': list(status_count.keys()),
+        'values': list(status_count.values())
+    }
+    return jsonify(chart_data)
+
+@app.route('/admin_pat_status')
+@login_required
+def admin_pat_status():
+    patients = User.query.filter_by(role='patient').all()
+    status_count = defaultdict(int)
+    for patient in patients:
+        if patient.is_blacklisted:
+            status_count['Blacklisted'] += 1
+        else:
+            status_count['Active'] += 1
+    chart_data = {
+        'labels': list(status_count.keys()),
+        'values': list(status_count.values())
+    }
+    return jsonify(chart_data)
+
+@app.route('/admin_doc_status')
+@login_required
+def admin_doc_status():
+    doctors = User.query.filter_by(role='doctor').all()
+    status_count = defaultdict(int)
+    for doctor in doctors:
+        if doctor.is_blacklisted:
+            status_count['Blacklisted'] += 1
+        else:
+            status_count['Active'] += 1
+    chart_data = {
+        'labels': list(status_count.keys()),
+        'values': list(status_count.values())
+    }
+    return jsonify(chart_data)
+
+@app.route('/admin_departments')
+@login_required
+def admin_departments():
+    departments = Department.query.all()
+    dept_count = defaultdict(int)
+    for dept in departments:
+        dept_count[dept.name] += 1
+    chart_data = {
+        'labels': list(dept_count.keys()),
+        'values': list(dept_count.values())
+    }
+    return jsonify(chart_data)
+
+
 
 
 #post method for login
@@ -34,7 +117,8 @@ def login_post():
     password = request.form.get('password')
     user = User.query.filter_by(email=email).first()
     if user and user.password == password:
-        session['user_id'] = user.id
+        # session['user_id'] = user.id
+        login_user(user)
         if user.role == 'admin':
             return redirect(url_for('admin_dashboard', id=user.id))
         elif(user.role == 'doctor' and not user.is_blacklisted):
@@ -42,7 +126,7 @@ def login_post():
         elif(user.role == 'patient' and not user.is_blacklisted):
             return redirect(url_for('patient_dashboard',id=user.id))
         else:
-            session.clear()
+            # session.clear()
             flash("Your account has been blacklisted. Please contact admin.")
             return redirect(url_for('login'))
     else:
@@ -74,7 +158,8 @@ def register_post():
 
 @app.route('/logout')
 def logout():
-    session.clear()
+    # session.clear()
+    logout_user()
     return redirect(url_for('home'))
 
 
@@ -82,10 +167,10 @@ def logout():
 #---------------------All Dashboards-------------------------------------
 
 @app.route('/admin_dashboard/<int:id>')
+@login_required
 def admin_dashboard(id):
     user = User.query.get(id)
-    if ('user_id' not in session or user.role != 'admin'):
-        session.clear()
+    if (current_user.role != 'admin'):
         return redirect(url_for('login'))
     doc_search = request.args.get('doc_search', '')
 
@@ -103,18 +188,21 @@ def admin_dashboard(id):
     departments = Department.query.all()
     doc_profile = DoctorProfile.query.all()
     today =date.today().isoformat()
-    appointments = Appointment.query.all()
+    appointments = Appointment.query.filter(Appointment.appointment_date < today).order_by(Appointment.appointment_date.asc()).all()
     upcoming_appointments = Appointment.query.filter(Appointment.status=='Booked',Appointment.appointment_date>=today).order_by(Appointment.appointment_date.asc()).all()
     return render_template('admin_dashboard.html', title='Admin Dashboard', Admin=user, Doctors=doctors, Patients=patients, Departments=departments, Doc_Profile=doc_profile, Doc_search=doc_search, Pat_search=pat_search, Upcoming_Appointments=upcoming_appointments, Appointments=appointments)
 
 @app.route('/doctor_dashboard/<int:id>')
+@login_required
 def doctor_dashboard(id):
-    if 'user_id' not in session:
-        session.clear()
+    # if 'user_id' not in session:
+    #     session.clear()
+    #     return redirect(url_for('login'))
+    if (current_user.role != 'doctor'):
         return redirect(url_for('login'))
     user = User.query.get(id)
     if user.is_blacklisted:
-        session.clear()
+        logout_user()
         return redirect(url_for('login'))
     today =date.today().isoformat()
     Appointments = Appointment.query.all()
@@ -126,13 +214,16 @@ def doctor_dashboard(id):
 
 
 @app.route('/patient_dashboard/<int:id>')
+@login_required
 def patient_dashboard(id):
-    if 'user_id' not in session:
-        session.clear()
+    # if 'user_id' not in session:
+    #     session.clear()
+    #     return redirect(url_for('login'))
+    if (current_user.role != 'patient'):
         return redirect(url_for('login'))
     user = User.query.get(id)
     if user.is_blacklisted:
-        session.clear()
+        logout_user()
         return redirect(url_for('login'))
     department = Department.query.all()
     today =date.today().isoformat()
@@ -145,18 +236,18 @@ def patient_dashboard(id):
 
 #---------------------------------Admin dashboard-------------------------------------
 @app.route('/admin_dashboard/<int:id>/add_doctor')
+@login_required
 def add_doctor(id):
-    if 'user_id' not in session:
-        session.clear()
+    if (current_user.role != 'admin'):
         return redirect(url_for('login'))
     user = User.query.get(id)
     return render_template('add_doctor.html', title='Add Doctor', Admin=user)
 
 
 @app.post('/admin_dashboard/<int:id>/add_doctor')
+@login_required
 def add_doc_post(id):
-    if 'user_id' not in session:
-        session.clear()
+    if (current_user.role != 'admin'):
         return redirect(url_for('login'))
     name = request.form.get('name')
     email = request.form.get('email')
@@ -185,10 +276,10 @@ def add_doc_post(id):
 
 
 @app.route('/admin_dashboard/<int:id>/edit_doc_details/<int:docId>')
+@login_required
 def edit_doc_details(id, docId):
     user = User.query.get(id)
-    if ('user_id' not in session or user.role!='admin'):
-        session.clear()
+    if (current_user.role != 'admin'):
         return redirect(url_for('login'))
     admin = User.query.get(id)
     doctor = User.query.get(docId)
@@ -197,10 +288,10 @@ def edit_doc_details(id, docId):
     return render_template('edit_doc_details.html', title='Edit Doctor Details', Admin=admin, Doctor=doctor, DoctorProfile=doctor_profile, Department=department)
 
 @app.post('/admin_dashboard/<int:id>/edit_doc_details/<int:docId>')
+@login_required
 def edit_doc_details_post(id,docId):
-    if 'user_id' not in session:
-        session.clear()
-        return redirect(url_for('login'))
+    if (current_user.role != 'admin'):
+        return redirect(url_for('login'))   
     name = request.form.get('name')
     email = request.form.get('email')
     password = request.form.get('password')
@@ -229,9 +320,9 @@ def edit_doc_details_post(id,docId):
     return  redirect(url_for('admin_dashboard', id=id))
 
 @app.route('/admin_dashboard/<int:id>/edit_pat_details/<int:patId>')
+@login_required
 def edit_pat_details(id,patId):
-    if 'user_id' not in session:
-        session.clear()
+    if (current_user.role != 'admin'):
         return redirect(url_for('login'))
     admin = User.query.get(id)
     patient = User.query.get(patId)
@@ -239,9 +330,9 @@ def edit_pat_details(id,patId):
 
 
 @app.post('/admin_dashboard/<int:id>/edit_pat_details/<int:patId>')
+@login_required
 def edit_pat_details_post(id,patId):
-    if 'user_id' not in session:
-        session.clear()
+    if (current_user.role != 'admin'):
         return redirect(url_for('login'))
      
     name = request.form.get('name')
@@ -260,9 +351,9 @@ def edit_pat_details_post(id,patId):
 
 
 @app.route('/admin_dashboard/<int:id>/blacklist/<int:docId>')
+@login_required
 def blacklist_doc(id, docId):
-    if 'user_id' not in session:
-        session.clear()
+    if (current_user.role != 'admin'):
         return redirect(url_for('login'))
     doctor = User.query.get(docId)
     if doctor.is_blacklisted:
@@ -274,9 +365,9 @@ def blacklist_doc(id, docId):
 
 
 @app.route('/admin_dashboard/<int:id>/patient/<int:patId>/history')
+@login_required
 def view_patient_history(id, patId):
-    if 'user_id' not in session:
-        session.clear()
+    if (current_user.role != 'admin'):
         return redirect(url_for('login'))
     admin = User.query.get(id)
     patient = User.query.get(patId)
@@ -286,10 +377,10 @@ def view_patient_history(id, patId):
 
 
 @app.route('/admin_dashboard/<int:id>/doctor/<int:docId>/history')
+@login_required
 def view_doc_records(id, docId):
-    if 'user_id' not in session:
-        session.clear()
-        return redirect(url_for('login'))
+    if (current_user.role != 'admin'):
+        return redirect(url_for('login'))   
     admin = User.query.get(id)
     doctor = User.query.get(docId)
     appointments = Appointment.query.filter_by(doctor_id=docId).all()
@@ -301,17 +392,17 @@ def view_doc_records(id, docId):
 #-----------------------------------------Patient Dashboard------------------------------------
 
 @app.route('/patient_dashboard/<int:id>/edit')
+@login_required
 def edit_pat_details_pat_dashboard(id):
-    if 'user_id' not in session:
-        session.clear()
+    if (current_user.role != 'patient'):
         return redirect(url_for('login'))
     patient = User.query.get(id)
     return render_template('edit_pat_details_pat_dashboard.html', title='Edit Patient Details', Patient=patient)
 
 @app.post('/patient_dashboard/<int:id>/edit')
+@login_required
 def edit_pat_details_pat_dashboard_post(id):
-    if 'user_id' not in session:
-        session.clear()
+    if (current_user.role != 'patient'):
         return redirect(url_for('login'))
      
     name = request.form.get('name')
@@ -330,13 +421,13 @@ def edit_pat_details_pat_dashboard_post(id):
 
 
 @app.route('/patient_dashboard/<int:id>/doctor/<int:deptId>')
+@login_required
 def view_doctors(id, deptId):
-    if 'user_id' not in session:
-        session.clear()
+    if (current_user.role != 'patient'):
         return redirect(url_for('login'))
     user = User.query.get(id)
     if user.is_blacklisted:
-        session.clear()
+        logout_user()
         return redirect(url_for('login'))
     doc_search = request.args.get('doc_search', '')
     if doc_search:
@@ -349,13 +440,13 @@ def view_doctors(id, deptId):
 
 
 @app.route('/patient_dashboard/<int:id>/doctor/<int:deptId>/availability/<int:docId>')
+@login_required
 def view_doc_availability(id, deptId, docId):
-    if 'user_id' not in session:
-        session.clear()
+    if (current_user.role != 'patient'):
         return redirect(url_for('login'))
     user = User.query.get(id)
     if user.is_blacklisted:
-        session.clear()
+        logout_user()
         return redirect(url_for('login'))
     doctor = User.query.filter(User.id==docId,User.is_blacklisted==False).first()
     today = date.today().isoformat()
@@ -369,14 +460,14 @@ def view_doc_availability(id, deptId, docId):
 
 
 @app.post('/book_appointment/<int:slot_id>/<int:docId>/<int:patId>/<int:DeptId>')
+@login_required
 def book_appointment(slot_id, docId, patId, DeptId):
-    if 'user_id' not in session:
-        session.clear()
+    if (current_user.role != 'patient'):
         return redirect(url_for('login'))
     user = User.query.get(patId)
     # doctor = User.query.get(docId)
     if user.is_blacklisted:
-        session.clear()
+        logout_user()
         return redirect(url_for('login'))
     slot = DoctorSchedule.query.get(slot_id)
     if slot and not slot.is_booked:
@@ -391,15 +482,15 @@ def book_appointment(slot_id, docId, patId, DeptId):
 
 
 @app.route('/patient_dashboard/<int:patId>/doctor/<int:docId>/cancel/<time>/<date>')
+@login_required
 def cancel_appointment(patId, docId,time,date):
-    if 'user_id' not in session:
-        session.clear()
+    if (current_user.role != 'patient'):
         return redirect(url_for('login'))
     user = User.query.get(patId)
     doctor = User.query.get(docId)
     time_str = str(time)
     if user.is_blacklisted:
-        session.clear()
+        logout_user()
         return redirect(url_for('login'))
     appointment = Appointment.query.filter_by(patient_id=patId, doctor_id=docId, status='Booked',appointment_time=time_str,appointment_date=date).first()
     doctor_schedule = DoctorSchedule.query.filter_by(doctor_id=docId, date=date,start_time=(time_str.split('-')[0])).first()
@@ -413,15 +504,15 @@ def cancel_appointment(patId, docId,time,date):
 
 
 @app.route('/patient_dashboard/<int:id>/history')
+@login_required
 def pat_dashboard_history(id):
-    if 'user_id' not in session:
-        session.clear()
+    if (current_user.role != 'patient'):
         return redirect(url_for('login'))
     patient = User.query.get(id)
     appointments = Appointment.query.filter_by(patient_id = id).all()
     treatments = Treatment.query.filter_by(patient_id = id).all()
     if patient.is_blacklisted:
-        session.clear()
+        logout_user()
         return redirect(url_for('login'))
     return render_template('appointment_history_pat_dashboard.html',title='Appointment History',Patient=patient,Appointments=appointments,Treatments=treatments)
 
@@ -430,9 +521,9 @@ def pat_dashboard_history(id):
 #-------------------------Doctor Dashboard--------------------------
 
 @app.route('/doctor_dashboard/<int:id>/provide_schedule')
+@login_required
 def provide_schedule(id):
-    if 'user_id' not in session:
-        session.clear()
+    if (current_user.role != 'doctor'):
         return redirect(url_for('login'))
     doctor = User.query.get(id)
     today = date.today().isoformat()
@@ -444,9 +535,9 @@ def provide_schedule(id):
     return render_template('doctor_schedule_doc_dashboard.html', title='Doctor Schedule', Doctor=doctor, Schedule=schedule)
 
 @app.post('/doctor_dashboard/<int:id>/provide_schedule')
+@login_required
 def provide_schedule_post(id):
-    if 'user_id' not in session:
-        session.clear()
+    if (current_user.role != 'doctor'):
         return redirect(url_for('login'))
     selected_date = request.form.get('date')
     start_time = request.form.get('start_time')
@@ -465,13 +556,13 @@ def provide_schedule_post(id):
     return redirect(url_for('provide_schedule', id=id))
 
 @app.route('/doctor_dashboard/<int:id>/cancel/<int:appId>')
+@login_required
 def cancel_appointment_doc(id, appId):
-    if 'user_id' not in session:
-        session.clear()
+    if (current_user.role != 'doctor'):
         return redirect(url_for('login'))
     doctor = User.query.get(id)
     if doctor.is_blacklisted:
-        session.clear()
+        logout_user()
         return redirect(url_for('login'))
     appointment = Appointment.query.get(appId)
     if appointment and appointment.status=='Booked':
@@ -483,13 +574,13 @@ def cancel_appointment_doc(id, appId):
     return redirect(url_for('doctor_dashboard', id=id))
 
 @app.route('/doctor_dashboard/<int:id>/update/<int:appId>/patient/<int:patId>')
+@login_required
 def update_treatment(id, appId, patId):
-    if 'user_id' not in session:
-        session.clear()
+    if(current_user.role!='doctor'):
         return redirect(url_for('login'))
     doctor = User.query.get(id)
     if doctor.is_blacklisted:
-        session.clear()
+        logout_user()
         return redirect(url_for('login'))
     appointment = Appointment.query.get(appId)
     patient = User.query.get(patId)
@@ -497,9 +588,9 @@ def update_treatment(id, appId, patId):
 
 
 @app.post('/doctor_dashboard/<int:id>/update/<int:appId>/patient/<int:patId>')
+@login_required
 def update_treatment_post(id, appId, patId):
-    if 'user_id' not in session:
-        session.clear()
+    if(current_user.role!='doctor'):
         return redirect(url_for('login'))
     diagnosis = request.form.get('diagnosis')
     prescription = request.form.get('prescription')
@@ -510,13 +601,13 @@ def update_treatment_post(id, appId, patId):
     return redirect(url_for('doctor_dashboard', id=id))
 
 @app.route('/doctor_dashboard/<int:id>/complete/<int:appId>')
+@login_required
 def mark_as_complete(id,appId):
-    if 'user_id' not in session:
-        session.clear()
+    if(current_user.role!='doctor'):
         return redirect(url_for('login'))
     doctor = User.query.get(id)
     if doctor.is_blacklisted:
-        session.clear()
+        logout_user()
         return redirect(url_for('login'))
     appointment = Appointment.query.get(appId)
     if appointment and appointment.status=='Booked':
@@ -526,13 +617,13 @@ def mark_as_complete(id,appId):
 
 
 @app.route('/doctor_dashboard/<int:id>/patient/<int:patId>/history')
+@login_required
 def view_patient_history_doc_dashboard(id, patId):
-    if 'user_id' not in session:
-        session.clear()
+    if (current_user.role != 'doctor'):
         return redirect(url_for('login'))
     doctor = User.query.get(id)
     if doctor.is_blacklisted:
-        session.clear()
+        logout_user()
         return redirect(url_for('login'))
     patient = User.query.get(patId)
     appointments = Appointment.query.filter(Appointment.patient_id==patId, Appointment.doctor_id==id).all()

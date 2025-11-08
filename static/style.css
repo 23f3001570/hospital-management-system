@@ -65,7 +65,7 @@
 .login {
     display: flex;
     flex-direction: column;
-    width: 30%;
+    width: 50%;
     height: 50%;
     margin-left: auto;
     margin-right: auto;
@@ -83,6 +83,7 @@
     justify-content: center;
     align-items: center;
     flex-direction: column;
+    overflow-y: visible;
 }
 #login-body .header{
     align-items: top;
@@ -498,13 +499,23 @@ footer{
 }
 #pat-app-hist{
     border: 2px solid black;
-
+    width: 90%;
+    margin: auto;
+    height: 80%;
 }
 #pat-app-hist th,td{
     border: 2px solid black;
 }
+.hist-head{
+    margin-left: 10px;
+}
 .cancelled{
-    background-color: red;
+    background-color: rgb(255, 6, 6);
+    color: white;
+    font-weight: bold;
+}
+.completed{
+    background-color: rgb(62, 210, 62);
     color: white;
     font-weight: bold;
 }
@@ -512,4 +523,134 @@ footer{
     color: red;
     font-weight: bold;
     font-size: 18px;
+}
+.buttons{
+    display: flex;
+    gap: 5px;
+}
+.charts{
+    display: flex;
+    gap: 50px;
+    justify-content: center;
+    /* align-items: center; */
+    flex-wrap: wrap;
+    margin-top: 20px;
+}
+.chart-container{
+    width: 300px;
+    height: 300px;
+}
+
+
+@media (max-width: 768px) {
+    .contents{
+    font-size: 15px;
+    width: 80%;
+    padding:2px;
+    background:linear-gradient(to bottom, rgba(56, 205, 255, 0.8), rgba(132, 244, 250, 0.315));
+    border-radius: 10px;
+    }
+.btn{
+    border: none;
+    color: white;
+    padding: 10px 25px;
+    text-align: center;
+    text-decoration: none;
+    display: inline-block;
+    font-size: 12px;
+}
+.login {
+    width: 60%;
+    height: 50%;
+    padding: 15px;
+}
+#login-body .header{
+    font-size: 20px;
+}
+#login-body .login h2{
+    font-size: 30px;
+}
+#login-body .reg-header{
+    font-size: 10px;
+    margin-top: 100px;
+}
+.register{
+    height: fit-content;
+    width:70%;
+}
+#dashboard .register{
+    width: 80%;
+}
+
+#login-body #home-btn{
+    padding:10px 20px;
+    font-size: 12px;
+    top: 10px;
+    left: 10px;
+}
+.doc-list{
+    flex-direction:column;
+}
+.doc-item{
+    width: 100%;
+}
+header{
+    width:100%;
+    font-size: 14px;
+}
+.doc-head-content{
+    font-size: 10px;
+}
+.doc-head-content .search{
+    font-size: 10px;
+    padding: 2px 4px;
+}
+.doc-head-content button{
+    font-size: 10px;
+    padding: 2px 4px;
+}
+.dept-head-content{
+    font-size: 15px;
+}
+.dept-item h3{
+    font-size: 12px;
+}
+.logout{
+    padding: 5px 10px;
+    font-size: 12px;
+}
+#pat-app-hist{
+    width: 97%;
+    margin: auto;
+}
+.schedule-main{
+    width: 80%;
+}
+.buttons{
+    flex-direction:column;
+}
+}
+@media (max-width:480px){
+    header{
+        font-size:10px;
+        /* width: 100%; */
+    }
+    #update_treatment,#mark_complete,#cancel-apntmnt{
+        padding: 2px 4px;
+        font-size: 10px;
+    }
+    #mark_complete a{
+        font-size: 10px;
+    }
+    .appointment-btn{
+        flex-direction: column;
+        gap: 5px;
+    }
+    #dashboard{
+        width: 135%;
+    }
+    .charts{
+        margin-bottom: 83px;
+    }
+
 }

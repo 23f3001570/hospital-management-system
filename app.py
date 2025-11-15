@@ -5,6 +5,7 @@ from models import db,User,Appointment,Treatment,Department,DoctorProfile,Doctor
 from collections import defaultdict
 from datetime import date
 from flask_login import LoginManager,login_user,logout_user,current_user,login_required
+from flask_bcrypt import Bcrypt
 
 app = Flask(__name__)
 app.config['SQLALCHEMY_DATABASE_URI']='sqlite:///site.db' #specifying db uri
@@ -13,6 +14,7 @@ app.secret_key = 'this-is-the-secret-key-set-for-my-session-app.secret_key@123'
 # db=SQLAlchemy(app)
 db.init_app(app)
 migrate = Migrate(app, db)
+bcrypt = Bcrypt(app)
 
 login_manager = LoginManager(app)
 login_manager.login_view = 'login'
@@ -22,6 +24,8 @@ login_manager.login_message_category = 'info'
 def load_user(user_id):
     return User.query.get(int(user_id))
 
+
+#-------------------------General routes--------------------------
 
 @app.route('/')
 @app.route('/home')
@@ -37,6 +41,64 @@ def about():
     admin = User.query.filter_by(role='admin').first()
 
     return render_template('about.html', title='About page', Admin=admin)
+
+
+
+#post method for login
+@app.post('/login')
+def login_post():
+    email = request.form.get('email')
+    password = request.form.get('password')
+    user = User.query.filter_by(email=email).first()
+    if user and bcrypt.check_password_hash(user.password, password):
+        # session['user_id'] = user.id
+        login_user(user)
+        if user.role == 'admin':
+            return redirect(url_for('admin_dashboard', id=user.id))
+        elif(user.role == 'doctor' and not user.is_blacklisted):
+            return redirect(url_for('doctor_dashboard',id=user.id))
+        elif(user.role == 'patient' and not user.is_blacklisted):
+            return redirect(url_for('patient_dashboard',id=user.id))
+        else:
+            # session.clear()
+            flash("Your account has been blacklisted. Please contact admin.")
+            return redirect(url_for('login'))
+    else:
+        flash("Invalid credentials. Please try again.")
+        return redirect(url_for('login'))
+
+@app.route('/register')
+def register():
+    return render_template('register.html', title='Register page')
+
+
+#post method for registration
+@app.post('/register')
+def register_post():
+    name = request.form.get('name')
+    email = request.form.get('email')
+    password = request.form.get('password')
+    hashed_password = bcrypt.generate_password_hash(password).decode('utf-8')
+    age = request.form.get('age')
+    gender = request.form.get('gender')
+    existing_user = User.query.filter_by(email=email).first()
+    if existing_user:
+        flash("Email already exists. Please use a different email id.")
+        return redirect(url_for('register'))
+    new_user = User(name=name, role='patient', email=email, password=hashed_password, age=age, gender=gender)
+    db.session.add(new_user)
+    db.session.commit()
+    return redirect(url_for('login'))
+
+
+@app.route('/logout')
+def logout():
+    # session.clear()
+    logout_user()
+    return redirect(url_for('home'))
+
+
+
 
 
 #-----------------------charts------------------------------#
@@ -107,60 +169,22 @@ def admin_departments():
     }
     return jsonify(chart_data)
 
+@app.route('/patient_appointment_history')
+@login_required
+def patient_appointment_history():
+    today = date.today().isoformat()
+    appointments = Appointment.query.filter(Appointment.patient_id==current_user.id, Appointment.appointment_date<today).all()
+    status_count = defaultdict(int)
+    for appointment in appointments:
+        status_count[appointment.status] += 1
+    chart_data = {
+        'labels': list(status_count.keys()),
+        'values': list(status_count.values())
+    }
+    return jsonify(chart_data)
 
 
 
-#post method for login
-@app.post('/login')
-def login_post():
-    email = request.form.get('email')
-    password = request.form.get('password')
-    user = User.query.filter_by(email=email).first()
-    if user and user.password == password:
-        # session['user_id'] = user.id
-        login_user(user)
-        if user.role == 'admin':
-            return redirect(url_for('admin_dashboard', id=user.id))
-        elif(user.role == 'doctor' and not user.is_blacklisted):
-            return redirect(url_for('doctor_dashboard',id=user.id))
-        elif(user.role == 'patient' and not user.is_blacklisted):
-            return redirect(url_for('patient_dashboard',id=user.id))
-        else:
-            # session.clear()
-            flash("Your account has been blacklisted. Please contact admin.")
-            return redirect(url_for('login'))
-    else:
-        flash("Invalid credentials. Please try again.")
-        return redirect(url_for('login'))
-
-@app.route('/register')
-def register():
-    return render_template('register.html', title='Register page')
-
-
-#post method for registration
-@app.post('/register')
-def register_post():
-    name = request.form.get('name')
-    email = request.form.get('email')
-    password = request.form.get('password')
-    age = request.form.get('age')
-    gender = request.form.get('gender')
-    existing_user = User.query.filter_by(email=email).first()
-    if existing_user:
-        flash("Email already exists. Please use a different email id.")
-        return redirect(url_for('register'))
-    new_user = User(name=name, role='patient', email=email, password=password, age=age, gender=gender)
-    db.session.add(new_user)
-    db.session.commit()
-    return redirect(url_for('login'))
-
-
-@app.route('/logout')
-def logout():
-    # session.clear()
-    logout_user()
-    return redirect(url_for('home'))
 
 
 
@@ -252,6 +276,7 @@ def add_doc_post(id):
     name = request.form.get('name')
     email = request.form.get('email')
     password = request.form.get('password')
+    hashed_password = bcrypt.generate_password_hash(password).decode('utf-8')
     department = request.form.get('department')
     department_id = Department.query.filter_by(name=department).first().id
     no_of_doc = Department.query.filter_by(name=department).first().no_of_doctors
@@ -262,7 +287,7 @@ def add_doc_post(id):
     if existing_user:
         admin = User.query.get(id)
         return render_template('add_doctor.html', title='Add Doctor', Admin=admin, error='Email already exists', message='Please use a different email id.')
-    new_doctor = User( role='doctor',name=name, email=email, password=password,department_id=department_id, yoe=yoe)
+    new_doctor = User( role='doctor',name=name, email=email, password=hashed_password,department_id=department_id, yoe=yoe)
     db.session.add(new_doctor)
     db.session.commit()
     doctor_profile = DoctorProfile(user_id=new_doctor.id, description=description, degrees=degrees)
@@ -295,6 +320,7 @@ def edit_doc_details_post(id,docId):
     name = request.form.get('name')
     email = request.form.get('email')
     password = request.form.get('password')
+    hashed_password = bcrypt.generate_password_hash(password).decode('utf-8')
     yoe = request.form.get('yoe')
     department = request.form.get('department')
     description = request.form.get('description')
@@ -310,7 +336,7 @@ def edit_doc_details_post(id,docId):
         db.session.commit()
     doctor.name = name
     doctor.email = email
-    doctor.password = password
+    doctor.password = hashed_password
     doctor.yoe = yoe
     doctor.department_id = department_id
     doctor_profile.description = description
@@ -338,12 +364,13 @@ def edit_pat_details_post(id,patId):
     name = request.form.get('name')
     email = request.form.get('email')
     password = request.form.get('password')
+    hashed_password = bcrypt.generate_password_hash(password).decode('utf-8')
     age = request.form.get('age')
     gender = request.form.get('gender')
     patient = User.query.get(patId)
     patient.name = name
     patient.email = email
-    patient.password = password
+    patient.password = hashed_password
     patient.age = age
     patient.gender = gender
     db.session.commit()
@@ -408,12 +435,13 @@ def edit_pat_details_pat_dashboard_post(id):
     name = request.form.get('name')
     email = request.form.get('email')
     password = request.form.get('password')
+    hashed_password = bcrypt.generate_password_hash(password).decode('utf-8')
     age = request.form.get('age')
     gender = request.form.get('gender')
     patient = User.query.get(id)
     patient.name = name
     patient.email = email
-    patient.password = password
+    patient.password = hashed_password
     patient.age = age
     patient.gender=gender
     db.session.commit()
@@ -632,16 +660,35 @@ def view_patient_history_doc_dashboard(id, patId):
 
 
 
+#------------------Running the app----------------------------
 
 if(__name__=="__main__"):
     with app.app_context():
         db.create_all()
         admin = User.query.filter_by(role='admin').first()
         if not admin:
+            hashed_password = bcrypt.generate_password_hash('demoadmin@123').decode('utf-8')
             new_admin = User(name = 'Demo Admin',
                              email='demoadmin@example.com',
-                             password='demoadmin@123',
+                             password=hashed_password,
                              role='admin')
             db.session.add(new_admin)
             db.session.commit()
+        departments = ['Cardiology', 'Neurology', 'Orthopedics', 'Pediatrics', 'General Medicine']
+        for dept_name in departments:
+            existing_dept = Department.query.filter_by(name=dept_name).first()
+            if not existing_dept:
+                if dept_name == 'Cardiology':
+                    description = 'Heart-related treatments and surgeries.'
+                elif dept_name == 'Neurology':
+                    description = 'Brain and nervous system disorders.'
+                elif dept_name == 'Orthopedics':
+                    description = 'Bone and joint care.'
+                elif dept_name == 'Pediatrics':
+                    description = 'Healthcare for children.'
+                elif dept_name == 'General Medicine':
+                    description = 'Comprehensive health services for all ages.'
+                new_dept = Department(name=dept_name, no_of_doctors=0,description=description)
+                db.session.add(new_dept)
+        db.session.commit()
     app.run(debug=True)

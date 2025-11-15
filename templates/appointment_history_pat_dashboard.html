@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="{{url_for('static', filename='style.css')}}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <title>{{title}}</title>
 </head>
 <body id="dashboard">
@@ -13,6 +14,12 @@
         <a href="{{ url_for('logout') }}"><button class="logout">Logout</button></a>
     </header>
     <h2 class="hist-head">Your Appointment History</h2>
+    <div class="charts "id="dash-charts">
+        <div class="appointments">
+            <h2>Appointments Overview</h2>
+            <canvas id="appointmentsChart_pat_dash" width="300" height="300"></canvas>
+        </div>
+    </div>
     <table id="pat-app-hist">
         <thead>
             <th>Dr Name</th>
@@ -51,5 +58,6 @@
                 {% endif %}
         {% endfor %}
     </table>
+  <script src="{{url_for('static',filename = 'chart.js')}}"></script>
 </body>
 </html>

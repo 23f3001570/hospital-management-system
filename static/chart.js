@@ -101,3 +101,25 @@
             }
           });
         });
+
+      fetch('/patient_appointment_history')
+        .then(response => response.json())
+        .then(data => {
+          new Chart(document.getElementById('appointmentsChart_pat_dash'), {
+            type: 'pie',
+            data: {
+              labels: data.labels,
+              datasets: [{
+                label: 'Appointments',
+                data: data.values,
+                borderWidth: 1,
+                backgroundColor: ['rgba(63, 246, 31, 0.77)', 'rgba(236, 14, 14, 0.74)']
+              }]
+            },
+            options: {
+              scales: {
+                y: { beginAtZero: true }
+              }
+            }
+          });
+        });

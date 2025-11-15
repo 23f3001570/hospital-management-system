@@ -36,12 +36,6 @@ def home():
 def login():
     return render_template('login.html', title='Login page')
 
-@app.route('/about')
-def about():
-    admin = User.query.filter_by(role='admin').first()
-
-    return render_template('about.html', title='About page', Admin=admin)
-
 
 
 #post method for login

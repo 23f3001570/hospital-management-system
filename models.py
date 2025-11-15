@@ -63,13 +63,13 @@ class Department(db.Model):
     users = db.relationship('User', backref='department', lazy=True)
 
     def __repr__(self):
-        return f"Department('{self.name}', '{self.description}', '{self.no_of_doctors}')"
+        return f"Department('{self.name}', '{self.description}', '{self.no_of_doctors}')"#just for checking while using cli to add data
 
 class DoctorSchedule(db.Model):
     __tablename__ = 'doctor_schedule'
     id = db.Column(db.Integer, primary_key=True)
     doctor_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)  #for connecting dbs
-    date = db.Column(db.String(20), nullable=False)  # e.g., "2024-12-31"
-    start_time = db.Column(db.String(20), nullable=False)  # e.g., "09:00 AM"
-    end_time = db.Column(db.String(20), nullable=False)  # e.g., "05:00 PM"
+    date = db.Column(db.String(20), nullable=False)
+    start_time = db.Column(db.String(20), nullable=False) 
+    end_time = db.Column(db.String(20), nullable=False)  
     is_booked = db.Column(db.Boolean, default=False)
